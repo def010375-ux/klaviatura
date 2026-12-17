@@ -2,7 +2,7 @@ name: Build Android APK
 
 on:
   push:
-    branches: [ "main", "keyboard-update" ]
+    branches: [ "main", "keyboard-update", "keyboard-ui-rework" ]
   workflow_dispatch:
 
 permissions:
