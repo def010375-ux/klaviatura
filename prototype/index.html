@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11131b">
+<title>Neon Keyboard — Test Build</title>
+<style>
+:root{color-scheme:dark;--bg:#10121a;--panel:#1a1d29;--key:#292e3d;--key-hover:#373e52;--accent:#8b6cff;--accent2:#35d5ff;--text:#eef0ff;--muted:#9299b2}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#25203c 0,#10121a 55%);color:var(--text);font:14px/1.4 system-ui,sans-serif;display:grid;place-items:center;padding:24px}
+.app{width:min(100%,1040px)}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.brand{font-weight:800;letter-spacing:.14em}.brand span{color:var(--accent2)}.status{color:var(--muted);font-size:12px}
+.screen{background:#151824;border:1px solid #30364a;border-radius:16px;padding:14px;margin-bottom:18px;box-shadow:0 12px 40px #0005}.screen label{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}.screen input{width:100%;border:0;outline:0;background:transparent;color:var(--text);font-size:20px;min-height:38px}
+.keyboard{background:linear-gradient(145deg,#202433,#171a25);border:1px solid #353b50;border-radius:18px;padding:clamp(10px,2vw,20px);box-shadow:0 20px 60px #0008;display:flex;flex-direction:column;gap:8px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}.tools{display:flex;gap:8px;flex-wrap:wrap}.tool{border:1px solid #45405f;background:#29243c;color:#ddd5ff;border-radius:9px;padding:8px 12px;font-weight:650;cursor:pointer}.tool.active{background:#5945a0;border-color:#a28bff;color:white}.hint{color:var(--muted);font-size:11px}
+.row{display:flex;gap:clamp(3px,.6vw,7px);justify-content:center}.key{flex:1;min-width:0;height:clamp(38px,5.3vw,58px);border:1px solid #3c4358;border-bottom-width:3px;border-radius:9px;background:linear-gradient(180deg,#33394b,#272c3a);color:#e9eaff;font:600 clamp(11px,1.35vw,15px) system-ui;display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;user-select:none;transition:background .08s,transform .08s,border-color .08s;touch-action:manipulation}
+.key:hover{background:var(--key-hover)}.key:active,.key.active{transform:translateY(2px) scale(.98);border-color:var(--accent2);background:linear-gradient(180deg,#4c3b82,#302c54);color:white;box-shadow:0 0 15px #8b6cff55}
+.key.special{flex:1.55;color:#b9c1d9;font-size:11px}.key.extra{flex:2.1}.key.space{flex:6}.key.accent{border-color:#6654a6;background:linear-gradient(180deg,#40365f,#302944)}.key small{position:absolute;top:3px;right:6px;color:#9299b2;font-size:9px;font-weight:400}
+@media(max-width:600px){body{padding:10px}.keyboard{padding:8px;gap:6px}.row{gap:3px}.key{height:42px;border-radius:6px}.key.special{font-size:9px}.hint{display:none}.screen input{font-size:17px}}
+</style>
+</head>
+<body>
+<main class="app">
+ <header class="top"><div class="brand">NEON <span>KEYBOARD</span></div><div class="status">TEST BUILD · НЕ ОСНОВНАЯ ВЕРСИЯ</div></header>
+ <section class="screen"><label for="output">Поле тестового ввода</label><input id="output" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Нажимай клавиши ниже или печатай физической клавиатурой…"></section>
+ <section class="keyboard" id="keyboard">
+  <div class="toolbar"><div class="tools"><button class="tool active" id="layoutBtn" type="button">RU · ЙЦУКЕН</button><button class="tool" id="shiftBtn" type="button">⇧ Shift</button><button class="tool" id="capsBtn" type="button">Caps</button></div><div class="hint">Клик / касание / физическая клавиатура</div></div>
+  <div id="keys"></div>
+ </section>
+</main>
+<script>
+(() => {
+ const rows=[
+  [{en:'`',ru:'ё',shiftEn:'~',shiftRu:'Ё'},{en:'1',ru:'1',shiftEn:'!',shiftRu:'!'},{en:'2',ru:'2',shiftEn:'@',shiftRu:'"'},{en:'3',ru:'3',shiftEn:'#',shiftRu:'№'},{en:'4',ru:'4',shiftEn:'$',shiftRu:';'},{en:'5',ru:'5',shiftEn:'%',shiftRu:'%'},{en:'6',ru:'6',shiftEn:'^',shiftRu:':'},{en:'7',ru:'7',shiftEn:'&',shiftRu:'?'},{en:'8',ru:'8',shiftEn:'*',shiftRu:'*'},{en:'9',ru:'9',shiftEn:'(',shiftRu:'('},{en:'0',ru:'0',shiftEn:')',shiftRu:')'},{en:'-',ru:'-',shiftEn:'_',shiftRu:'_'},{en:'=',ru:'=',shiftEn:'+',shiftRu:'+'},{code:'Backspace',label:'⌫',cls:'special'}],
+  [{code:'Tab',label:'Tab',cls:'special'},{en:'q',ru:'й'},{en:'w',ru:'ц'},{en:'e',ru:'у'},{en:'r',ru:'к'},{en:'t',ru:'е'},{en:'y',ru:'н'},{en:'u',ru:'г'},{en:'i',ru:'ш'},{en:'o',ru:'щ'},{en:'p',ru:'з'},{en:'[',ru:'х',shiftEn:'{',shiftRu:'Х'},{en:']',ru:'ъ',shiftEn:'}',shiftRu:'Ъ'},{en:'\\',ru:'\\',shiftEn:'|',shiftRu:'/'}],
+  [{code:'CapsLock',label:'Caps',cls:'special'},{en:'a',ru:'ф'},{en:'s',ru:'ы'},{en:'d',ru:'в'},{en:'f',ru:'а'},{en:'g',ru:'п'},{en:'h',ru:'р'},{en:'j',ru:'о'},{en:'k',ru:'л'},{en:'l',ru:'д'},{en:';',ru:'ж',shiftEn:':',shiftRu:'Ж'},{en:"'",ru:'э',shiftEn:'"',shiftRu:'Э'},{code:'Enter',label:'Enter ↵',cls:'special'}],
+  [{code:'Shift',label:'⇧ Shift',cls:'special'},{en:'z',ru:'я'},{en:'x',ru:'ч'},{en:'c',ru:'с'},{en:'v',ru:'м'},{en:'b',ru:'и'},{en:'n',ru:'т'},{en:'m',ru:'ь'},{en:',',ru:'б',shiftEn:'<',shiftRu:'Б'},{en:'.',ru:'ю',shiftEn:'>',shiftRu:'Ю'},{en:'/',ru:'.',shiftEn:'?',shiftRu:','},{code:'Shift',label:'⇧',cls:'special'}],
+  [{code:'Control',label:'Ctrl',cls:'special'},{code:'Meta',label:'Win',cls:'special'},{code:'Alt',label:'Alt',cls:'special'},{code:' ',label:'Пробел',cls:'space'},{code:'Alt',label:'Alt',cls:'special'},{code:'ArrowLeft',label:'←',cls:'special'},{code:'ArrowRight',label:'→',cls:'special'},{code:'Control',label:'Ctrl',cls:'special'}]
+ ];
+ const root=document.getElementById('keys'),out=document.getElementById('output'),layoutBtn=document.getElementById('layoutBtn'),shiftBtn=document.getElementById('shiftBtn'),capsBtn=document.getElementById('capsBtn');
+ let layout='ru',shift=false,caps=false;
+ const all=[];
+ function label(k){if(k.code)return k.label;const upper=shift!==caps;const v=layout==='ru'? (upper?(k.shiftRu||k.ru.toLocaleUpperCase('ru')):k.ru):(upper?(k.shiftEn||k.en.toUpperCase()):k.en);return v;}
+ function render(){root.innerHTML='';all.length=0;rows.forEach(row=>{const line=document.createElement('div');line.className='row';row.forEach(k=>{const b=document.createElement('button');b.type='button';b.className='key'+(k.cls?' '+k.cls:'')+(k.en==='q'?' accent':'');b.textContent=label(k);b.dataset.code=k.code||k.en;b.setAttribute('aria-label',k.code||label(k));b.addEventListener('click',()=>press(k));line.appendChild(b);all.push({key:k,el:b});});root.appendChild(line);});layoutBtn.textContent=layout==='ru'?'RU · ЙЦУКЕН':'EN · QWERTY';layoutBtn.classList.toggle('active',layout==='ru');shiftBtn.classList.toggle('active',shift);capsBtn.classList.toggle('active',caps);}
+ function insert(text){const s=out.selectionStart,e=out.selectionEnd;out.setRangeText(text,s,e,'end');out.focus();}
+ function press(k){if(k.code==='Shift'){shift=!shift;render();return;}if(k.code==='CapsLock'){caps=!caps;render();return;}if(k.code==='Backspace'){const s=out.selectionStart,e=out.selectionEnd;if(s===e&&s>0)out.setRangeText('',s-1,e,'end');else out.setRangeText('',s,e,'end');out.focus();return;}if(k.code==='Enter'){insert('\n');return;}if(k.code==='Tab'){insert('    ');return;}if(k.code===' '){insert(' ');return;}if(['Control','Alt','Meta','ArrowLeft','ArrowRight'].includes(k.code))return;insert(label(k));if(shift){shift=false;render();}}
+ layoutBtn.addEventListener('click',()=>{layout=layout==='ru'?'en':'ru';render();});
+ shiftBtn.addEventListener('click',()=>{shift=!shift;render();});
+ capsBtn.addEventListener('click',()=>{caps=!caps;render();});
+ document.addEventListener('keydown',e=>{if(e.key==='Shift'){shift=true;sync();return;}if(e.key==='CapsLock'){caps=!caps;sync();return;}const found=all.find(x=>(x.key.code||x.key.en)?.toLowerCase()===e.key.toLowerCase());if(found)found.el.classList.add('active');});
+ document.addEventListener('keyup',e=>{if(e.key==='Shift'){shift=false;sync();}const found=all.find(x=>(x.key.code||x.key.en)?.toLowerCase()===e.key.toLowerCase());if(found)found.el.classList.remove('active');});
+ function sync(){all.forEach(x=>x.el.textContent=label(x.key));shiftBtn.classList.toggle('active',shift);capsBtn.classList.toggle('active',caps);}
+ render();
+})();
+</script>
+</body>
+</html>
