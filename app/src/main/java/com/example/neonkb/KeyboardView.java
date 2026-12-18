@@ -406,11 +406,6 @@ class KeyboardView extends View {
             c.restore();
         }
         p.setStyle(Paint.Style.FILL);
-        if (t >= .70f) {
-            p.setColor(Color.WHITE); p.setAlpha((int)(255*Math.min(1f,(t-.70f)/.10f)));
-            p.setTextSize(dp(22)); p.setTextAlign(Paint.Align.CENTER);
-            c.drawText("Фу, не вкусно",cx,cy+dp(8),p);
-        }
     }
 
     private void drawTopStrip(Canvas c) {
