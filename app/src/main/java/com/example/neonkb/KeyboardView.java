@@ -471,7 +471,7 @@ class KeyboardView extends View {
         float dx=x-getWidth()/2f, dy=y-dp(STRIP+83);
         if(Math.hypot(dx,dy)<dp(25)) return -1;
         double a=Math.toDegrees(Math.atan2(dy,dx));
-        return ((int)Math.floor((a+180+45)/90)+2)%4;
+        return ((int)Math.floor((a+135)/90)+4)%4;
     }
 
     private void loadClips() {
@@ -614,6 +614,12 @@ class KeyboardView extends View {
                 return true;
             }
         }
+        if(menuPopup && a==MotionEvent.ACTION_DOWN && ty>=dp(32) && ty<=dp(76)){
+            if(tx<getWidth()/2f) ime.startVoiceInput();
+            else {captureClipboard();clipPanel=true;}
+            menuPopup=false;invalidate();return true;
+        }
+        if(menuPopup && a==MotionEvent.ACTION_DOWN && ty>dp(STRIP)){menuPopup=false;invalidate();}
         if (clipPanel && a == MotionEvent.ACTION_DOWN) {
             int index=(int)((ty-dp(STRIP+34))/dp(35));
             if(index>=0 && index<clips.size()) ime.type(clips.get(index));
