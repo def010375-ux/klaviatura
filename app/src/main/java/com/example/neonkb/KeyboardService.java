@@ -6,15 +6,16 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.content.Intent;
-import android.content.Intent;
 
 public class KeyboardService extends InputMethodService {
     static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing"};
     static final String[] PRESS = {"Пружина", "Пузырь", "Выкл"};
     private KeyboardView view;
     private String typedTrail = "";
+    static KeyboardService activeIme;
 
     @Override public View onCreateInputView() {
+        activeIme = this;
         view = new KeyboardView(this);
         return view;
     }
@@ -28,6 +29,7 @@ public class KeyboardService extends InputMethodService {
 
     @Override public void onFinishInputView(boolean finishing) {
         if (view != null) view.release();
+        if (activeIme == this) activeIme = null;
         try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.HIDE)); } catch (RuntimeException ignored) {}
         super.onFinishInputView(finishing);
     }
@@ -58,6 +60,15 @@ public class KeyboardService extends InputMethodService {
             }
         } else if (s.contains(" ")) typedTrail = "";
         autoCaps();
+    }
+
+    void startVoiceInput() {
+        try { startActivity(new Intent(this, VoiceInputActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (RuntimeException ignored) {}
+    }
+
+    static void deliverVoiceText(String text) {
+        if (activeIme != null && text != null && !text.trim().isEmpty()) activeIme.type(text.trim());
     }
 
     void delete() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
