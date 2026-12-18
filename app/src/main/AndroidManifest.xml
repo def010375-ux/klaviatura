@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">\n  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <application android:name=".App" android:label="Neon Keyboard" android:icon="@android:drawable/ic_menu_edit">
     <activity android:name=".MainActivity" android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="stateAlwaysHidden" android:exported="true">
       <intent-filter>
@@ -11,7 +11,7 @@
       <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
       <meta-data android:name="android.view.im" android:resource="@xml/method"/>
     </service>
-    <service android:name=".MediaListener" android:exported="true" android:label="Neon Keyboard"
+    <service android:name=".OverlayService" android:exported="false"/>\n    <service android:name=".MediaListener" android:exported="true" android:label="Neon Keyboard"
         android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
     </service>
