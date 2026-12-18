@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+  <uses-permission android:name="android.permission.RECORD_AUDIO"/>
   <application android:name=".App" android:label="Neon Keyboard" android:icon="@android:drawable/ic_menu_edit">
     <activity android:name=".MainActivity" android:theme="@android:style/Theme.Material.NoActionBar" android:windowSoftInputMode="stateAlwaysHidden" android:exported="true">
       <intent-filter>
@@ -7,6 +8,7 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <activity android:name=".VoiceInputActivity" android:exported="false" android:theme="@android:style/Theme.Material.Dialog.NoActionBar"/>
     <service android:name=".KeyboardService" android:exported="true"
         android:permission="android.permission.BIND_INPUT_METHOD">
       <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
