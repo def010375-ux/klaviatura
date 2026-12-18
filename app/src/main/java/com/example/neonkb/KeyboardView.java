@@ -243,6 +243,9 @@ class KeyboardView extends View {
             drawKey(c, k, col);
             c.restore();
         }
+        // Draw menu after keys so it stays visually above the keyboard rows.
+        if (menuPopup) drawQuickMenu(c);
+        if (menuWheel) drawRadialMenu(c);
         c.restore();
         for (Iterator<float[]> it = fx.iterator(); it.hasNext(); ) {
             float[] f = it.next();
@@ -436,8 +439,6 @@ class KeyboardView extends View {
         p.setStrokeWidth(dp(1.7f)); p.setStrokeCap(Paint.Cap.ROUND); p.setStyle(Paint.Style.STROKE);
         for(int j=0;j<3;j++){float yy=b.centerY()+dp((j-1)*5);c.drawLine(cx-dp(6),yy,cx+dp(6),yy,p);}
         p.setStyle(Paint.Style.FILL);
-        if(menuPopup) drawQuickMenu(c);
-        if(menuWheel) drawRadialMenu(c);
     }
 
     private void drawQuickMenu(Canvas c) {
