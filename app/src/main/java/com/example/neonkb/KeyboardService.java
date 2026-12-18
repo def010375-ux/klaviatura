@@ -62,8 +62,7 @@ public class KeyboardService extends InputMethodService {
 
     void delete() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
     void move(int code) { sendDownUpKeyEvents(code); }
-    void enter() { sendKeyChar('
-'); }
+    void enter() { sendKeyChar('\n'); }
 
     private void autoCaps() {
         InputConnection ic = getCurrentInputConnection();
