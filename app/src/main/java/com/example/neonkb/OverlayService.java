@@ -35,6 +35,7 @@ public class OverlayService extends Service {
     private MediaController media;
     private String song = "Сейчас ничего не играет", artist = "";
     private boolean musicVisible, hiding;
+    private final Runnable finishHide = this::removeAllNow;
     private final java.util.List<View> poppingViews = new java.util.ArrayList<>();
     private int screenW, screenH;
 
@@ -86,6 +87,7 @@ public class OverlayService extends Service {
     }
 
     private void showBubbles() {
+        handler.removeCallbacks(finishHide);
         hiding = false;
         if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
         if (clockView != null) return;
@@ -133,7 +135,7 @@ public class OverlayService extends Service {
             BubbleView old = musicView; musicView = null;
             animateAndRemove(old);
         }
-        handler.postDelayed(this::removeAllNow, 360);
+        handler.postDelayed(finishHide, 360);
     }
 
     private void animateAndRemove(View view) {
