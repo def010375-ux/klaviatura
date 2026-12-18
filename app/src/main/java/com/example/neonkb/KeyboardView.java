@@ -264,7 +264,6 @@ class KeyboardView extends View {
                 if (k.text() && !k.code.equals(" ") && k != popKey) preview(c, k, col);
         busy |= drawPop(c, col, now);
         // Floating clock and music bubbles live in the system overlay, not inside the keyboard.
-        if (easterEgg) { drawEasterEgg(c, now); busy = true; }
         c.restore();
         if (busy) postInvalidateOnAnimation();
     }
