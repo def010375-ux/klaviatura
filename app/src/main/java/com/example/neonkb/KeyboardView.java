@@ -47,11 +47,16 @@ class KeyboardView extends View {
     private float appear, spaceX;
     private long frame, lastShift, collapseStart;
     private boolean collapsePending, collapseRequested;
+    private boolean clipPanel, toolbarTouch;
+    private final ArrayList<String> clips = new ArrayList<>();
+    private android.content.ClipboardManager clipboard;
+    private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener = this::captureClipboard;
 
     KeyboardView(KeyboardService ime) {
         super(ime);
         this.ime = ime;
         sp = ime.getSharedPreferences("kb", Context.MODE_PRIVATE);
+        clipboard = (android.content.ClipboardManager) ime.getSystemService(Context.CLIPBOARD_SERVICE);
         load();
     }
 
@@ -67,6 +72,8 @@ class KeyboardView extends View {
         vib = sp.getBoolean("vib", true);
         snd = sp.getBoolean("snd", false);
         nums = sp.getBoolean("nums", false);
+        loadClips();
+        clipPanel = false;
         collapsePending = false;
         collapseRequested = false;
         setAlpha(1f); setScaleX(1f); setScaleY(1f);
@@ -182,6 +189,7 @@ class KeyboardView extends View {
             c.drawPaint(p);
             p.setShader(null);
         }
+        if (!easterEgg) drawTopStrip(c);
         appear = Math.min(1, appear + dt / .18f);
         float e = 1 - (float) Math.pow(1 - appear, 3);
         if (appear < 1) {
@@ -189,8 +197,37 @@ class KeyboardView extends View {
             c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * e));
             c.scale(.96f + .04f * e, .96f + .04f * e, getWidth() / 2f, getHeight() / 2f);
         } else c.save();
-        if (emojiPanel) {
+        if (easterEgg) {
+            float et = (now - easterStart) / 2800f;
+            drawBlackHole(c, et);
+            if (et < .70f) {
+                float cx = getWidth() / 2f, cy = getHeight() * .49f;
+                for (int ki = 0; ki < keys.size(); ki++) {
+                    Key k = keys.get(ki);
+                    float delay = ((ki * 37) % 19) / 19f * .34f;
+                    float q = Math.max(0f, Math.min(1f, (et - delay) / (.70f - delay)));
+                    float e = q * q * (3f - 2f * q);
+                    float x = k.r.centerX() + (cx - k.r.centerX()) * e;
+                    float y = k.r.centerY() + (cy - k.r.centerY()) * e;
+                    float scale = Math.max(.015f, 1f - e * .985f);
+                    c.save(); c.translate(x, y); c.rotate((ki % 2 == 0 ? 1 : -1) * e * (90 + ki * 13));
+                    c.scale(scale, scale); c.translate(-k.r.centerX(), -k.r.centerY());
+                    drawKey(c, k, col); c.restore();
+                }
+            } else if (et < 1f) {
+                float alpha = Math.min(1f, (et - .70f) / .10f);
+                p.setColor(Color.WHITE); p.setAlpha((int)(255 * alpha));
+                p.setTextSize(dp(22)); p.setTextAlign(Paint.Align.CENTER);
+                c.drawText("Фу, не вкусно", getWidth()/2f, getHeight()*.52f, p);
+            } else {
+                easterEgg = false;
+                build(false);
+            }
+            busy = true;
+        } else if (emojiPanel) {
             drawEmojiPanel(c, col);
+        } else if (clipPanel) {
+            drawClipPanel(c, col);
         } else for (Key k : keys) {
             float target = k.down ? 1 : 0;
             k.speed += ((target - k.v) * 600 - k.speed * 28) * dt;
@@ -352,17 +389,89 @@ class KeyboardView extends View {
 
     void triggerEasterEgg() { easterEgg = true; easterStart = SystemClock.uptimeMillis(); invalidate(); }
 
-    private void drawEasterEgg(Canvas c, long now) {
-        float t = Math.min(1f, (now-easterStart)/2200f);
-        float cx = getWidth()/2f, cy = getHeight()*.48f;
-        float radius = dp(8) + dp(100)*t;
-        p.setColor(0xFF000000); c.drawCircle(cx, cy, radius, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2)); p.setColor(0xFF8A5CFF);
-        c.drawCircle(cx, cy, radius+dp(7)*(float)Math.sin(t*18), p);
-        p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE);
-        p.setTextSize(dp(14)); p.setTextAlign(Paint.Align.CENTER);
-        c.drawText("darknes tor 2025-2026 rip", cx, cy+radius+dp(28), p);
-        if (t >= 1) easterEgg = false;
+    private void drawBlackHole(Canvas c, float t) {
+        float cx = getWidth()/2f, cy = getHeight()*.49f;
+        float radius = dp(12) + dp(92)*Math.min(1f, t/.70f);
+        p.setShader(new RadialGradient(cx, cy, radius*1.45f,
+                new int[]{0xFF000000,0xFF05040C,0xAA25104D,0x0025104D},
+                new float[]{0f,.55f,.82f,1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, radius*1.45f, p); p.setShader(null);
+        p.setColor(0xFF000000); c.drawCircle(cx, cy, radius*.72f, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(3));
+        for (int i=0;i<3;i++) {
+            p.setColor(i==0?0xFF9A5CFF:i==1?0xFF4CC9F0:0xAAFFFFFF);
+            p.setAlpha((int)(190*(1f-Math.min(1f,t))));
+            c.save(); c.rotate((t*520f)+(i*120f),cx,cy);
+            c.drawOval(cx-radius*(.88f+i*.12f),cy-radius*(.25f+i*.07f),
+                    cx+radius*(.88f+i*.12f),cy+radius*(.25f+i*.07f),p);
+            c.restore();
+        }
+        p.setStyle(Paint.Style.FILL);
+        if (t >= .70f) {
+            p.setColor(Color.WHITE); p.setAlpha((int)(255*Math.min(1f,(t-.70f)/.10f)));
+            p.setTextSize(dp(22)); p.setTextAlign(Paint.Align.CENTER);
+            c.drawText("Фу, не вкусно",cx,cy+dp(8),p);
+        }
+    }
+
+    private void drawTopStrip(Canvas c) {
+        float y=dp(5), h=dp(35), gap=dp(8), half=(getWidth()-dp(18)-gap)/2f;
+        RectF left=new RectF(dp(6),y,dp(6)+half,y+h);
+        RectF right=new RectF(left.right+gap,y,getWidth()-dp(6),y+h);
+        p.setColor(0x553D526F); c.drawRoundRect(left,dp(16),dp(16),p);
+        p.setColor(0x663C6D86); c.drawRoundRect(right,dp(16),dp(16),p);
+        p.setColor(0xFFEAF3FF); text(c,"▤  Буфер",left.centerX(),left.centerY(),12);
+        p.setColor(0xFFEAF3FF); text(c,"●  Голос",right.centerX(),right.centerY(),12);
+    }
+
+    private void loadClips() {
+        clips.clear();
+        int count=Math.min(8,sp.getInt("clipCount",0));
+        for(int i=0;i<count;i++) {
+            String value=sp.getString("clip"+i,"");
+            if(value!=null && !value.isEmpty()) clips.add(value);
+        }
+    }
+
+    private void captureClipboard() {
+        if(clipboard==null) return;
+        try {
+            if(!clipboard.hasPrimaryClip()) return;
+            android.content.ClipData data=clipboard.getPrimaryClip();
+            if(data==null || data.getItemCount()==0) return;
+            CharSequence text=data.getItemAt(0).coerceToText(ime);
+            if(text==null || text.toString().trim().isEmpty()) return;
+            String value=text.toString().trim();
+            if(value.length()>600) value=value.substring(0,600);
+            if(!clips.isEmpty() && clips.get(0).equals(value)) return;
+            clips.remove(value); clips.add(0,value);
+            while(clips.size()>8) clips.remove(clips.size()-1);
+            SharedPreferences.Editor edit=sp.edit().putInt("clipCount",clips.size());
+            for(int i=0;i<8;i++) edit.remove("clip"+i);
+            for(int i=0;i<clips.size();i++) edit.putString("clip"+i,clips.get(i));
+            edit.apply();
+            postInvalidate();
+        } catch(RuntimeException ignored) {}
+    }
+
+    private void drawClipPanel(Canvas c, int[] col) {
+        p.setColor(0xF0161B29); c.drawRoundRect(dp(5),dp(STRIP+3),getWidth()-dp(5),getHeight()-dp(4),dp(16),dp(16),p);
+        p.setColor(0xFFEAF3FF); text(c,"БЫСТРЫЙ БУФЕР  ·  нажми, чтобы вставить",getWidth()/2f,dp(STRIP+22),12);
+        if(clips.isEmpty()) {
+            p.setColor(0xFFB9C5D8); text(c,"Скопированный текст появится здесь",getWidth()/2f,dp(STRIP+66),12);
+            return;
+        }
+        float rowH=dp(35);
+        for(int i=0;i<clips.size();i++) {
+            float top=dp(STRIP+34)+i*rowH;
+            if(top+rowH>getHeight()-dp(4)) break;
+            p.setColor(0x334D6688);
+            c.drawRoundRect(dp(10),top,getWidth()-dp(10),top+rowH-dp(3),dp(9),dp(9),p);
+            p.setColor(0xFFF2F5FA); p.setTextAlign(Paint.Align.LEFT); p.setTextSize(dp(11));
+            String value=clips.get(i).replace('\n',' ');
+            int n=p.breakText(value,true,getWidth()-dp(30),null);
+            c.drawText(value.substring(0,n),dp(18),top+dp(21),p);
+        }
     }
 
     private void preview(Canvas c, Key k, int[] col) {
@@ -413,6 +522,23 @@ class KeyboardView extends View {
     @Override public boolean onTouchEvent(MotionEvent ev) {
         int a = ev.getActionMasked(), i = ev.getActionIndex(), id = ev.getPointerId(i);
         float tx = ev.getX(i), ty = ev.getY(i);
+        if (easterEgg) return true;
+        if (toolbarTouch) {
+            if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) toolbarTouch = false;
+            return true;
+        }
+        if (a == MotionEvent.ACTION_DOWN && ty < dp(STRIP)) {
+            toolbarTouch = true;
+            if (tx < getWidth()/2f) { captureClipboard(); clipPanel = !clipPanel; }
+            else ime.startVoiceInput();
+            invalidate();
+            return true;
+        }
+        if (clipPanel && a == MotionEvent.ACTION_DOWN) {
+            int index=(int)((ty-dp(STRIP+34))/dp(35));
+            if(index>=0 && index<clips.size()) ime.type(clips.get(index));
+            clipPanel=false; invalidate(); return true;
+        }
         if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && dragB == null) {
             B hb = mv > .5f && music.r.contains(tx, ty) ? music : clock.r.contains(tx, ty) ? clock : null;
             if (hb != null) {
@@ -612,11 +738,13 @@ class KeyboardView extends View {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
+        if (clipboard != null) { try { clipboard.addPrimaryClipChangedListener(clipListener); captureClipboard(); } catch (RuntimeException ignored) {} }
         tick.run();
     }
 
     @Override protected void onDetachedFromWindow() {
         removeCallbacks(tick);
+        if (clipboard != null) { try { clipboard.removePrimaryClipChangedListener(clipListener); } catch (RuntimeException ignored) {} }
         super.onDetachedFromWindow();
     }
 
