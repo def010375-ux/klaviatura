@@ -47,7 +47,10 @@ class KeyboardView extends View {
     private float appear, spaceX;
     private long frame, lastShift, collapseStart;
     private boolean collapsePending, collapseRequested;
-    private boolean clipPanel, toolbarTouch;
+    private boolean clipPanel, menuPopup, menuWheel, menuLongTriggered;
+    private float menuDownX, menuDownY, menuTouchX, menuTouchY;
+    private int wheelSelection = -1;
+    private final Runnable menuHoldTask = () -> { menuLongTriggered = true; menuWheel = true; menuPopup = false; wheelSelection = -1; invalidate(); };
     private final ArrayList<String> clips = new ArrayList<>();
     private android.content.ClipboardManager clipboard;
     private final android.content.ClipboardManager.OnPrimaryClipChangedListener clipListener = this::captureClipboard;
@@ -425,13 +428,50 @@ class KeyboardView extends View {
     }
 
     private void drawTopStrip(Canvas c) {
-        float y=dp(5), h=dp(35), gap=dp(8), half=(getWidth()-dp(18)-gap)/2f;
-        RectF left=new RectF(dp(6),y,dp(6)+half,y+h);
-        RectF right=new RectF(left.right+gap,y,getWidth()-dp(6),y+h);
-        p.setColor(0x553D526F); c.drawRoundRect(left,dp(16),dp(16),p);
-        p.setColor(0x663C6D86); c.drawRoundRect(right,dp(16),dp(16),p);
-        p.setColor(0xFFEAF3FF); text(c,"▤  Буфер",left.centerX(),left.centerY(),12);
-        p.setColor(0xFFEAF3FF); text(c,"●  Голос",right.centerX(),right.centerY(),12);
+        float cx=getWidth()/2f, y=dp(5), w=dp(29), h=dp(25);
+        RectF b=new RectF(cx-w/2,y,cx+w/2,y+h);
+        p.setColor(theme==2?0xCCF7DCE4:theme==3?0xCC282828:0x665A626D);
+        c.drawRoundRect(b,dp(9),dp(9),p);
+        p.setColor(theme==2?0xFF754454:theme==3?Color.WHITE:0xFFECEFF4);
+        p.setStrokeWidth(dp(1.7f)); p.setStrokeCap(Paint.Cap.ROUND); p.setStyle(Paint.Style.STROKE);
+        for(int j=0;j<3;j++){float yy=b.centerY()+dp((j-1)*5);c.drawLine(cx-dp(6),yy,cx+dp(6),yy,p);}
+        p.setStyle(Paint.Style.FILL);
+        if(menuPopup) drawQuickMenu(c);
+        if(menuWheel) drawRadialMenu(c);
+    }
+
+    private void drawQuickMenu(Canvas c) {
+        float cx=getWidth()/2f, top=dp(34), w=dp(150), h=dp(38);
+        RectF panel=new RectF(cx-w/2,top,cx+w/2,top+h);
+        p.setColor(0xF0222228); c.drawRoundRect(panel,dp(13),dp(13),p);
+        p.setColor(Color.WHITE); text(c,"🎙 Голос",cx-dp(38),panel.centerY(),12);
+        text(c,"▤ Буфер",cx+dp(39),panel.centerY(),12);
+    }
+
+    private void drawRadialMenu(Canvas c) {
+        float cx=getWidth()/2f, cy=dp(STRIP+83), r=dp(76);
+        p.setColor(0xE91A1A20); c.drawCircle(cx,cy,r+dp(7),p);
+        String[] labels={"ГОЛОС","","БУФЕР",""};
+        String[] icons={"●","","▤",""};
+        for(int n=0;n<4;n++){
+            float start=-135+n*90;
+            p.setColor(wheelSelection==n?(theme==2?0xFFFF9DB8:0xFF777777):0xFF34343A);
+            c.drawArc(cx-r,cy-r,cx+r,cy+r,start,86,true,p);
+            if(!labels[n].isEmpty()){
+                double a=Math.toRadians(start+43);
+                float tx=cx+(float)Math.cos(a)*r*.62f, ty=cy+(float)Math.sin(a)*r*.62f;
+                p.setColor(Color.WHITE); text(c,icons[n]+" "+labels[n],tx,ty,10);
+            }
+        }
+        p.setColor(0xFF202027); c.drawCircle(cx,cy,dp(22),p);
+        p.setColor(Color.WHITE); text(c,"×",cx,cy,18);
+    }
+
+    private int radialIndex(float x,float y) {
+        float dx=x-getWidth()/2f, dy=y-dp(STRIP+83);
+        if(Math.hypot(dx,dy)<dp(25)) return -1;
+        double a=Math.toDegrees(Math.atan2(dy,dx));
+        return ((int)Math.floor((a+180+45)/90)+2)%4;
     }
 
     private void loadClips() {
@@ -533,16 +573,46 @@ class KeyboardView extends View {
         int a = ev.getActionMasked(), i = ev.getActionIndex(), id = ev.getPointerId(i);
         float tx = ev.getX(i), ty = ev.getY(i);
         if (easterEgg) return true;
+        if (menuWheel) {
+            if(a==MotionEvent.ACTION_MOVE){wheelSelection=radialIndex(tx,ty);invalidate();return true;}
+            if(a==MotionEvent.ACTION_UP){
+                removeCallbacks(menuHoldTask);
+                int chosen=wheelSelection;
+                menuWheel=false; menuLongTriggered=false; wheelSelection=-1;
+                if(chosen==0) ime.startVoiceInput();
+                else if(chosen==2){captureClipboard();clipPanel=true;}
+                invalidate();return true;
+            }
+            if(a==MotionEvent.ACTION_CANCEL){removeCallbacks(menuHoldTask);menuWheel=false;invalidate();return true;}
+            return true;
+        }
         if (toolbarTouch) {
-            if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) toolbarTouch = false;
+            if(a==MotionEvent.ACTION_UP){
+                removeCallbacks(menuHoldTask);
+                if(!menuLongTriggered){
+                    if(menuPopup){
+                        if(ty>=dp(32)&&ty<=dp(75)){
+                            if(tx<getWidth()/2f) ime.startVoiceInput();
+                            else {captureClipboard();clipPanel=true;}
+                        }
+                        menuPopup=false;
+                    } else menuPopup=true;
+                }
+                toolbarTouch=false; invalidate();
+            } else if(a==MotionEvent.ACTION_MOVE){
+                menuTouchX=tx; menuTouchY=ty;
+                if(menuWheel) wheelSelection=radialIndex(tx,ty);
+            } else if(a==MotionEvent.ACTION_CANCEL){
+                removeCallbacks(menuHoldTask);toolbarTouch=false;menuPopup=false;invalidate();
+            }
             return true;
         }
         if (a == MotionEvent.ACTION_DOWN && ty < dp(STRIP)) {
-            toolbarTouch = true;
-            if (tx < getWidth()/2f) { captureClipboard(); clipPanel = !clipPanel; }
-            else ime.startVoiceInput();
-            invalidate();
-            return true;
+            if(Math.abs(tx-getWidth()/2f)<dp(34)){
+                toolbarTouch=true;menuLongTriggered=false;menuDownX=tx;menuDownY=ty;
+                postDelayed(menuHoldTask,420);
+                return true;
+            }
         }
         if (clipPanel && a == MotionEvent.ACTION_DOWN) {
             int index=(int)((ty-dp(STRIP+34))/dp(35));
