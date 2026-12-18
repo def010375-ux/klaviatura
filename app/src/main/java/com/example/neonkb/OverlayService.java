@@ -92,7 +92,7 @@ public class OverlayService extends Service {
         if (Build.VERSION.SDK_INT >= 23 && !android.provider.Settings.canDrawOverlays(this)) return;
         if (clockView != null) return;
         clockView = new BubbleView(false);
-        clockParams = makeParams(dp(72), dp(72), Math.max(dp(8), screenW / 5),
+        clockParams = makeParams(dp(60), dp(60), Math.max(dp(8), screenW / 5),
                 Math.max(dp(50), screenH / 3));
         try {
             wm.addView(clockView, clockParams);
@@ -109,7 +109,7 @@ public class OverlayService extends Service {
     private void addMusic() {
         if (musicView != null || clockView == null) return;
         musicView = new BubbleView(true);
-        musicParams = makeParams(dp(236), dp(66), Math.max(dp(8), screenW - dp(250)),
+        musicParams = makeParams(dp(196), dp(54), Math.max(dp(8), screenW - dp(210)),
                 Math.max(dp(130), screenH / 2));
         try { wm.addView(musicView, musicParams); }
         catch (RuntimeException e) { musicView = null; musicParams = null; }
@@ -198,38 +198,46 @@ public class OverlayService extends Service {
         private final boolean musicBubble;
         private float downX, downY, startX, startY;
         private boolean moved;
-        BubbleView(boolean music) { super(OverlayService.this); musicBubble = music; }
+        BubbleView(boolean music) { super(OverlayService.this); musicBubble = music; setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float w=getWidth(), h=getHeight(), r=h/2f;
             c.save(); c.rotate((float)Math.sin(android.os.SystemClock.uptimeMillis()/650f)*1.25f,w/2f,h/2f);
-            paint.setColor(0xE91A1D27);
-            c.drawRoundRect(new RectF(1,1,w-1,h-1),r,r,paint);
-            paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(1));
-            paint.setColor(0x88FFFFFF);
-            c.drawRoundRect(new RectF(1,1,w-1,h-1),r,r,paint);
-            paint.setStyle(Paint.Style.FILL);
+            RectF shell = new RectF(1,1,w-1,h-1);
+            paint.setShadowLayer(dp(13),0,dp(4),0x883B82F6);
+            paint.setShader(new android.graphics.LinearGradient(0,0,w,h,
+                    new int[]{0xEE35435F,0xE51A2032,0xE91C2638},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(shell,r,r,paint);
+            paint.clearShadowLayer(); paint.setShader(null);
+            paint.setShader(new android.graphics.RadialGradient(w*.22f,h*.08f,w*.72f,
+                    new int[]{0x665EC8FF,0x223B82F6,0x003B82F6},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(shell,r,r,paint);
+            paint.setShader(null);
+            paint.setShader(new android.graphics.LinearGradient(0,0,0,h,
+                    new int[]{0x44FFFFFF,0x08FFFFFF,0x003B82F6},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(dp(5),dp(3),w-dp(5),h*.43f),r,r,paint);
+            paint.setShader(null);
             if (!musicBubble) {
                 String time=new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
-                paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(21));
+                paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(18));
                 c.drawText(time,w/2,h/2+dp(7),paint);
-                paint.setTextSize(dp(8)); paint.setColor(0xFFB9C1D0);
+                paint.setTextSize(dp(7)); paint.setColor(0xFFB9C1D0);
                 c.drawText(new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date()),w/2,h/2+dp(22),paint);
             } else {
-                paint.setTextAlign(Paint.Align.LEFT); paint.setColor(Color.WHITE); paint.setTextSize(dp(12));
-                c.drawText(cut(song,w-dp(72)),dp(13),h/2-dp(2),paint);
-                paint.setColor(0xFFB9C1D0); paint.setTextSize(dp(10));
-                c.drawText(cut(artist,w-dp(72)),dp(13),h/2+dp(14),paint);
-                float cx=w-dp(29),cy=h/2;
-                paint.setColor(0xFFDA3045); c.drawCircle(cx,cy,dp(17),paint);
+                paint.setTextAlign(Paint.Align.LEFT); paint.setColor(Color.WHITE); paint.setTextSize(dp(11));
+                c.drawText(cut(song,w-dp(64)),dp(11),h/2-dp(2),paint);
+                paint.setColor(0xFFB9C1D0); paint.setTextSize(dp(9));
+                c.drawText(cut(artist,w-dp(64)),dp(11),h/2+dp(12),paint);
+                float cx=w-dp(24),cy=h/2;
+                paint.setColor(0xFFDA3045); c.drawCircle(cx,cy,dp(14),paint);
                 paint.setColor(Color.WHITE);
                 if(media!=null && media.getPlaybackState()!=null
                         && media.getPlaybackState().getState()==PlaybackState.STATE_PLAYING) {
-                    c.drawRect(cx-dp(6),cy-dp(7),cx-dp(2),cy+dp(7),paint);
-                    c.drawRect(cx+dp(2),cy-dp(7),cx+dp(6),cy+dp(7),paint);
+                    c.drawRect(cx-dp(5),cy-dp(6),cx-dp(2),cy+dp(6),paint);
+                    c.drawRect(cx+dp(2),cy-dp(6),cx+dp(5),cy+dp(6),paint);
                 } else {
                     android.graphics.Path p=new android.graphics.Path();
-                    p.moveTo(cx-dp(4),cy-dp(7)); p.lineTo(cx+dp(7),cy); p.lineTo(cx-dp(4),cy+dp(7)); p.close();
+                    p.moveTo(cx-dp(4),cy-dp(6)); p.lineTo(cx+dp(6),cy); p.lineTo(cx-dp(4),cy+dp(6)); p.close();
                     c.drawPath(p,paint);
                 }
             }
