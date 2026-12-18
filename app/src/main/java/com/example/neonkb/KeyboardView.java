@@ -47,7 +47,7 @@ class KeyboardView extends View {
     private float appear, spaceX;
     private long frame, lastShift, collapseStart;
     private boolean collapsePending, collapseRequested;
-    private boolean clipPanel, menuPopup, menuWheel, menuLongTriggered;
+    private boolean clipPanel, menuPopup, menuWheel, menuLongTriggered, toolbarTouch;
     private float menuDownX, menuDownY, menuTouchX, menuTouchY;
     private int wheelSelection = -1;
     private final Runnable menuHoldTask = () -> { menuLongTriggered = true; menuWheel = true; menuPopup = false; wheelSelection = -1; invalidate(); };
