@@ -206,11 +206,11 @@ class KeyboardView extends View {
                     Key k = keys.get(ki);
                     float delay = ((ki * 37) % 19) / 19f * .34f;
                     float q = Math.max(0f, Math.min(1f, (et - delay) / (.70f - delay)));
-                    float e = q * q * (3f - 2f * q);
-                    float x = k.r.centerX() + (cx - k.r.centerX()) * e;
-                    float y = k.r.centerY() + (cy - k.r.centerY()) * e;
-                    float scale = Math.max(.015f, 1f - e * .985f);
-                    c.save(); c.translate(x, y); c.rotate((ki % 2 == 0 ? 1 : -1) * e * (90 + ki * 13));
+                    float ease = q * q * (3f - 2f * q);
+                    float x = k.r.centerX() + (cx - k.r.centerX()) * ease;
+                    float y = k.r.centerY() + (cy - k.r.centerY()) * ease;
+                    float scale = Math.max(.015f, 1f - ease * .985f);
+                    c.save(); c.translate(x, y); c.rotate((ki % 2 == 0 ? 1 : -1) * ease * (90 + ki * 13));
                     c.scale(scale, scale); c.translate(-k.r.centerX(), -k.r.centerY());
                     drawKey(c, k, col); c.restore();
                 }
