@@ -61,8 +61,7 @@ public class MainActivity extends Activity {
     }
 
     private void showCrash(String log) {
-        String text = "Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MODEL + "
-" + log;
+        String text = "Android " + android.os.Build.VERSION.RELEASE + ", " + android.os.Build.MODEL + "\n" + log;
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(48, 48, 48, 48);
