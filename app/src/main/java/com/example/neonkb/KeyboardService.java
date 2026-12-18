@@ -12,6 +12,7 @@ public class KeyboardService extends InputMethodService {
     static final String[] PRESS = {"Пружина", "Пузырь", "Выкл"};
     private KeyboardView view;
     private String typedTrail = "";
+    private InputConnection voiceConnection;
     static KeyboardService activeIme;
 
     @Override public View onCreateInputView() {
@@ -68,12 +69,19 @@ public class KeyboardService extends InputMethodService {
     }
 
     void startVoiceInput() {
+        voiceConnection = getCurrentInputConnection();
+        if (voiceConnection == null) return;
         try { startActivity(new Intent(this, VoiceInputActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (RuntimeException ignored) {}
+        catch (RuntimeException ignored) { voiceConnection = null; }
     }
 
     static void deliverVoiceText(String text) {
-        if (activeIme != null && text != null && !text.trim().isEmpty()) activeIme.type(text.trim());
+        if (activeIme == null || text == null || text.trim().isEmpty()) return;
+        String value=text.trim();
+        InputConnection target=activeIme.voiceConnection;
+        activeIme.voiceConnection=null;
+        if(target!=null) target.commitText(value,1);
+        else activeIme.type(value);
     }
 
     void delete() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
