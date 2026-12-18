@@ -372,17 +372,33 @@ class KeyboardView extends View {
         c.restore();
     }
 
+    private static final String[][] EMOJI_SETS = {
+        {"😀","😃","😄","😁","😆","😅","🤣","😂","🙂","🙃","😉","😊","😇","🥰","😍","🤩","😘","😗","☺️","😚","😙","🥲","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐"},
+        {"😐","😑","😶","🫥","😏","😒","🙄","😬","😮‍💨","🤥","😌","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🥵","🥶","🥴","😵","🤯","🥳","🥸","😎","🤓","🧐","😭","😢","😥","😰","😱","😡"},
+        {"👍","👎","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","👇","☝️","✋","🤚","🖐️","🖖","👋","🤝","🙏","👏","🙌","👐","💪","🦾","🫶","✍️","💅","🤳","💃","🕺","🫂","👀"},
+        {"❤️","🧡","💛","💚","💙","💜","🖤","🩶","🤍","🤎","🩷","🩵","💔","❣️","💕","💞","💓","💗","💖","💘","💝","💟","♥️","💌","💋","💯","💢","💥","💫","💦","💨","🫧","✨","⭐","🌟","🔥"},
+        {"🐱","🐈","🐈‍⬛","🐶","🐻","🐼","🐨","🦊","🐸","🐵","🐰","🐹","🐭","🐷","🐮","🐯","🦁","🐣","🐥","🐧","🦄","🐝","🦋","🐢","🐬","🐳","🦖","🐙","🦉","🦇","🌸","🌷","🌹","🍀","🌈","🌙"},
+        {"🍓","🍒","🍉","🍇","🍑","🍍","🥑","🍕","🍔","🍟","🌮","🍣","🍩","🍪","🍫","🍿","🧋","☕","🥤","🎂","🎉","🎊","🎁","🎮","🎧","🎵","🎶","📱","💎","🚀","🌍","⚡","☀️","🌧️","❄️","🎀"}
+    };
+    private static final String[] EMOJI_TABS = {"Лица","Эмоции","Жесты","Сердца","Животные","Разное"};
+    private int emojiCategory;
+
     private void drawEmojiPanel(Canvas c, int[] col) {
-        String[] em = {"😀","😂","🥹","😍","😎","😭","🤔","🔥","❤️","👍","✨","💀"};
-        float cw = getWidth() / 4f, ch = dp(52);
-        p.setColor(col[2]);
-        for (int i = 0; i < em.length; i++) {
-            int row = i / 4, column = i % 4;
-            RectF r = new RectF(column*cw+dp(3), dp(STRIP+3)+row*ch, (column+1)*cw-dp(3), dp(STRIP+3)+(row+1)*ch-dp(3));
-            c.drawRoundRect(r, dp(10), dp(10), p);
-            p.setColor(col[3]);
-            text(c, em[i], r.centerX(), r.centerY(), 25);
-            p.setColor(col[2]);
+        float tabY=dp(STRIP+2), tabH=dp(30), gap=dp(3), tabW=(getWidth()-dp(12))/6f;
+        p.setColor(col[0]); c.drawRoundRect(dp(3),tabY,getWidth()-dp(3),getHeight()-dp(3),dp(15),dp(15),p);
+        for(int i=0;i<EMOJI_TABS.length;i++){
+            RectF tab=new RectF(dp(5)+i*tabW,tabY+dp(2),dp(5)+(i+1)*tabW-gap,tabY+tabH);
+            p.setColor(i==emojiCategory?col[4]:col[2]); c.drawRoundRect(tab,dp(8),dp(8),p);
+            p.setColor(i==emojiCategory?Color.WHITE:col[3]); text(c,EMOJI_TABS[i],tab.centerX(),tab.centerY(),8.5f);
+        }
+        String[] em=EMOJI_SETS[emojiCategory];
+        float top=dp(STRIP+36), cw=getWidth()/6f, ch=dp(32);
+        for(int i=0;i<em.length;i++){
+            int row=i/6, column=i%6;
+            RectF r=new RectF(column*cw+dp(2),top+row*ch,(column+1)*cw-dp(2),top+(row+1)*ch-dp(2));
+            if(r.bottom>getHeight()-dp(2)) break;
+            p.setColor(col[2]); c.drawRoundRect(r,dp(8),dp(8),p);
+            p.setColor(col[3]); text(c,em[i],r.centerX(),r.centerY(),21);
         }
     }
 
@@ -574,17 +590,17 @@ class KeyboardView extends View {
             }
         }
         if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && emojiPanel) {
-            String[] em = {"😀","😂","🥹","😍","😎","😭","🤔","🔥","❤️","👍","✨","💀"};
-            int cols = 4;
-            int cellW = getWidth() / cols;
-            int cellH = (int)dp(52);
-            int row = Math.max(0, (int)((ty - dp(STRIP + 3)) / cellH));
-            int col = Math.max(0, Math.min(cols - 1, (int)(tx / cellW)));
-            int idx = row * cols + col;
-            if (idx < em.length) ime.type(em[idx]);
-            emojiPanel = false;
-            invalidate();
-            return true;
+            if(ty<dp(STRIP+34)){
+                float tabW=getWidth()/6f;
+                emojiCategory=Math.max(0,Math.min(5,(int)(tx/tabW)));
+            } else {
+                float cw=getWidth()/6f, ch=dp(32);
+                int row=(int)((ty-dp(STRIP+36))/ch), column=Math.max(0,Math.min(5,(int)(tx/cw)));
+                int idx=row*6+column;
+                if(idx>=0 && idx<EMOJI_SETS[emojiCategory].length) ime.type(EMOJI_SETS[emojiCategory][idx]);
+                emojiPanel=false;
+            }
+            invalidate(); return true;
         }
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) {
             // быстрый набор: прошлая буква печатается сразу
