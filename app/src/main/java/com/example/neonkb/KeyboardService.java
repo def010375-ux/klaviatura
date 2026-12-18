@@ -71,8 +71,14 @@ public class KeyboardService extends InputMethodService {
     void startVoiceInput() {
         voiceConnection = getCurrentInputConnection();
         if (voiceConnection == null) return;
-        try { startActivity(new Intent(this, VoiceInputActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-        catch (RuntimeException ignored) { voiceConnection = null; }
+        try {
+            Intent intent = new Intent(this, VoiceInputActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        } catch (RuntimeException error) {
+            voiceConnection = null;
+            android.widget.Toast.makeText(this, "Не удалось открыть голосовой ввод", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     static void deliverVoiceText(String text) {
