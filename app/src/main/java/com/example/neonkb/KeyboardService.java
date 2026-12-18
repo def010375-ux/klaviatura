@@ -4,7 +4,7 @@ import android.inputmethodservice.InputMethodService;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputConnection;
+import android.view.inputmethod.InputConnection;\nimport android.content.Intent;
 
 public class KeyboardService extends InputMethodService {
     static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing"};
