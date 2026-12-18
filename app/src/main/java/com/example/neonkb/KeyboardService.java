@@ -10,6 +10,7 @@ public class KeyboardService extends InputMethodService {
     static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing"};
     static final String[] PRESS = {"Пружина", "Пузырь", "Выкл"};
     private KeyboardView view;
+    private String typedTrail = "";
 
     @Override public View onCreateInputView() {
         view = new KeyboardView(this);
@@ -44,6 +45,14 @@ public class KeyboardService extends InputMethodService {
             }
         }
         ic.commitText(s, 1);
+        if (s.length() == 1) {
+            typedTrail = (typedTrail + s).toLowerCase();
+            if (typedTrail.length() > 16) typedTrail = typedTrail.substring(typedTrail.length() - 16);
+            if (typedTrail.endsWith("darknes1") && view != null) {
+                view.triggerEasterEgg();
+                typedTrail = "";
+            }
+        } else if (s.contains(" ")) typedTrail = "";
         autoCaps();
     }
 
