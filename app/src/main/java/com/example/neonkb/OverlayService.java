@@ -80,6 +80,10 @@ public class OverlayService extends Service {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
+        if (Build.VERSION.SDK_INT >= 31) {
+            p.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
+            p.setBlurBehindRadius(dp(18));
+        }
         p.gravity = Gravity.TOP | Gravity.LEFT;
         p.x = x; p.y = y;
         p.setTitle("Neon Keyboard widget");
