@@ -4,7 +4,9 @@ import android.inputmethodservice.InputMethodService;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputConnection;\nimport android.content.Intent;
+import android.view.inputmethod.InputConnection;
+import android.content.Intent;
+import android.content.Intent;
 
 public class KeyboardService extends InputMethodService {
     static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing"};
@@ -20,11 +22,13 @@ public class KeyboardService extends InputMethodService {
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
         view.load();
+        try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.SHOW)); } catch (RuntimeException ignored) {}
         autoCaps();
     }
 
     @Override public void onFinishInputView(boolean finishing) {
         if (view != null) view.release();
+        try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.HIDE)); } catch (RuntimeException ignored) {}
         super.onFinishInputView(finishing);
     }
 
@@ -58,7 +62,8 @@ public class KeyboardService extends InputMethodService {
 
     void delete() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
     void move(int code) { sendDownUpKeyEvents(code); }
-    void enter() { sendKeyChar('\n'); }
+    void enter() { sendKeyChar('
+'); }
 
     private void autoCaps() {
         InputConnection ic = getCurrentInputConnection();
