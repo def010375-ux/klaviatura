@@ -35,6 +35,7 @@ public class OverlayService extends Service {
     private MediaController media;
     private String song = "Сейчас ничего не играет", artist = "";
     private boolean musicVisible, hiding;
+    private final java.util.List<View> poppingViews = new java.util.ArrayList<>();
     private int screenW, screenH;
 
     private final Runnable ticker = new Runnable() {
@@ -126,19 +127,29 @@ public class OverlayService extends Service {
         if (clockView == null && musicView == null) { stopSelf(); return; }
         if (clockView != null) {
             BubbleView old = clockView; clockView = null;
-            old.animate().scaleX(.05f).scaleY(.05f).alpha(0f).setDuration(320).start();
+            animateAndRemove(old);
         }
         if (musicView != null) {
             BubbleView old = musicView; musicView = null;
-            old.animate().scaleX(.05f).scaleY(.05f).alpha(0f).setDuration(320).start();
+            animateAndRemove(old);
         }
         handler.postDelayed(this::removeAllNow, 360);
+    }
+
+    private void animateAndRemove(View view) {
+        poppingViews.add(view);
+        view.animate().scaleX(.05f).scaleY(.05f).alpha(0f).setDuration(320).withEndAction(() -> {
+            try { wm.removeView(view); } catch (RuntimeException ignored) {}
+            poppingViews.remove(view);
+        }).start();
     }
 
     private void removeAllNow() {
         handler.removeCallbacks(ticker);
         if (clockView != null) { try { wm.removeView(clockView); } catch (RuntimeException ignored) {} clockView = null; }
         if (musicView != null) { try { wm.removeView(musicView); } catch (RuntimeException ignored) {} musicView = null; }
+        for (View v : new java.util.ArrayList<>(poppingViews)) { try { wm.removeView(v); } catch (RuntimeException ignored) {} }
+        poppingViews.clear();
         clockParams = null; musicParams = null;
         stopSelf();
     }
@@ -174,6 +185,8 @@ public class OverlayService extends Service {
         if (wm == null) return;
         if (clockView != null) { try { wm.removeView(clockView); } catch (RuntimeException ignored) {} clockView = null; }
         if (musicView != null) { try { wm.removeView(musicView); } catch (RuntimeException ignored) {} musicView = null; }
+        for (View v : new java.util.ArrayList<>(poppingViews)) { try { wm.removeView(v); } catch (RuntimeException ignored) {} }
+        poppingViews.clear();
     }
 
     @Override public IBinder onBind(Intent intent) { return null; }
@@ -187,6 +200,7 @@ public class OverlayService extends Service {
         @Override protected void onDraw(Canvas c) {
             super.onDraw(c);
             float w=getWidth(), h=getHeight(), r=h/2f;
+            c.save(); c.rotate((float)Math.sin(android.os.SystemClock.uptimeMillis()/650f)*1.25f,w/2f,h/2f);
             paint.setColor(0xE91A1D27);
             c.drawRoundRect(new RectF(1,1,w-1,h-1),r,r,paint);
             paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(dp(1));
@@ -217,6 +231,8 @@ public class OverlayService extends Service {
                     c.drawPath(p,paint);
                 }
             }
+            c.restore();
+            postInvalidateDelayed(80);
         }
         private String cut(String s,float max) {
             if(s==null)return "";
