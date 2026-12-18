@@ -66,7 +66,7 @@ class KeyboardView extends View {
         vib = sp.getBoolean("vib", true);
         snd = sp.getBoolean("snd", false);
         nums = sp.getBoolean("nums", false);
-        clock.f = sp.getFloat("cf", .12f);
+        collapsePending = false;\n        collapseRequested = false;\n        setAlpha(1f); setScaleX(1f); setScaleY(1f);\n        clock.f = sp.getFloat("cf", .12f);
         music.f = sp.getFloat("mf", .66f);
         sym = false;
         shift = 0;
@@ -211,7 +211,7 @@ class KeyboardView extends View {
             for (Key k : held.values())
                 if (k.text() && !k.code.equals(" ") && k != popKey) preview(c, k, col);
         busy |= drawPop(c, col, now);
-        busy |= bubbles(c, dt, col);
+        // Floating clock and music bubbles live in the system overlay, not inside the keyboard.
         if (easterEgg) { drawEasterEgg(c, now); busy = true; }
         c.restore();
         if (busy) postInvalidateOnAnimation();
