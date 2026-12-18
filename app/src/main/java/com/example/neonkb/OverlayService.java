@@ -80,10 +80,7 @@ public class OverlayService extends Service {
                         | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        if (Build.VERSION.SDK_INT >= 31) {
-            p.flags |= WindowManager.LayoutParams.FLAG_BLUR_BEHIND;
-            p.setBlurBehindRadius(dp(18));
-        }
+        // Keep the overlay truly translucent; avoid system blur layers that tint it blue.
         p.gravity = Gravity.TOP | Gravity.LEFT;
         p.x = x; p.y = y;
         p.setTitle("Neon Keyboard widget");
@@ -208,24 +205,26 @@ public class OverlayService extends Service {
             float w=getWidth(), h=getHeight(), r=h/2f;
             c.save(); c.rotate((float)Math.sin(android.os.SystemClock.uptimeMillis()/650f)*1.25f,w/2f,h/2f);
             RectF shell = new RectF(1,1,w-1,h-1);
-            paint.setShadowLayer(dp(13),0,dp(4),0x883B82F6);
-            paint.setShader(new android.graphics.LinearGradient(0,0,w,h,
-                    new int[]{0xEE35435F,0xE51A2032,0xE91C2638},null,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(shell,r,r,paint);
-            paint.clearShadowLayer(); paint.setShader(null);
-            paint.setShader(new android.graphics.RadialGradient(w*.22f,h*.08f,w*.72f,
-                    new int[]{0x665EC8FF,0x223B82F6,0x003B82F6},null,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(shell,r,r,paint);
+            // Clear liquid-glass: almost invisible neutral glass, no blue fill or stacked gradients.
             paint.setShader(null);
-            paint.setShader(new android.graphics.LinearGradient(0,0,0,h,
-                    new int[]{0x44FFFFFF,0x08FFFFFF,0x003B82F6},null,android.graphics.Shader.TileMode.CLAMP));
-            c.drawRoundRect(new RectF(dp(5),dp(3),w-dp(5),h*.43f),r,r,paint);
+            paint.setColor(0x24FFFFFF);
+            paint.setShadowLayer(dp(5),0,dp(2),0x26000000);
+            c.drawRoundRect(shell,r,r,paint);
+            paint.clearShadowLayer();
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(.8f));
+            paint.setColor(0x55FFFFFF);
+            c.drawRoundRect(new RectF(dp(.6f),dp(.6f),w-dp(.6f),h-dp(.6f)),r,r,paint);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setShader(new android.graphics.LinearGradient(0,dp(2),0,h*.48f,
+                    new int[]{0x2AFFFFFF,0x08FFFFFF,0x00FFFFFF},null,android.graphics.Shader.TileMode.CLAMP));
+            c.drawRoundRect(new RectF(dp(2),dp(2),w-dp(2),h*.48f),r,r,paint);
             paint.setShader(null);
             if (!musicBubble) {
                 String time=new SimpleDateFormat("HH:mm",Locale.getDefault()).format(new Date());
                 paint.setColor(Color.WHITE); paint.setTextAlign(Paint.Align.CENTER); paint.setTextSize(dp(18));
                 c.drawText(time,w/2,h/2+dp(7),paint);
-                paint.setTextSize(dp(7)); paint.setColor(0xFFB9C1D0);
+                paint.setTextSize(dp(7)); paint.setColor(0xCCFFFFFF);
                 c.drawText(new SimpleDateFormat("EEE, d MMM",Locale.getDefault()).format(new Date()),w/2,h/2+dp(22),paint);
             } else {
                 paint.setTextAlign(Paint.Align.LEFT); paint.setColor(Color.WHITE); paint.setTextSize(dp(11));
@@ -233,7 +232,7 @@ public class OverlayService extends Service {
                 paint.setColor(0xFFB9C1D0); paint.setTextSize(dp(9));
                 c.drawText(cut(artist,w-dp(64)),dp(11),h/2+dp(12),paint);
                 float cx=w-dp(24),cy=h/2;
-                paint.setColor(0xFFDA3045); c.drawCircle(cx,cy,dp(14),paint);
+                paint.setColor(0x33FFFFFF); c.drawCircle(cx,cy,dp(14),paint);
                 paint.setColor(Color.WHITE);
                 if(media!=null && media.getPlaybackState()!=null
                         && media.getPlaybackState().getState()==PlaybackState.STATE_PLAYING) {
