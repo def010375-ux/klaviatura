@@ -394,7 +394,7 @@ class KeyboardView extends View {
     @Override public boolean onTouchEvent(MotionEvent ev) {
         int a = ev.getActionMasked(), i = ev.getActionIndex(), id = ev.getPointerId(i);
         float tx = ev.getX(i), ty = ev.getY(i);
-        if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && dragB == null && ty < dp(STRIP + 8)) {
+        if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && dragB == null) {
             B hb = mv > .5f && music.r.contains(tx, ty) ? music : clock.r.contains(tx, ty) ? clock : null;
             if (hb != null) {
                 dragB = hb;
@@ -415,7 +415,8 @@ class KeyboardView extends View {
                 float nx = ev.getX(j) + dragDx;
                 dragB.rot = Math.max(-14, Math.min(14, dragB.rot + (nx - dragB.f * getWidth()) * .4f));
                 dragB.f = Math.max(0, Math.min(1, nx / getWidth()));
-                dragB.y = ev.getY(j) - dp(24) + dragDy;
+                float centerY = Math.max(dp(24), Math.min(getHeight() - dp(24), ev.getY(j) + dragDy));
+                dragB.y = centerY - dp(24);
                 if (Math.abs(ev.getX(j) - downX) + Math.abs(ev.getY(j) - downY) > dp(8)) moved = true;
                 invalidate();
                 return true;
@@ -438,7 +439,7 @@ class KeyboardView extends View {
             int cols = 4;
             int cellW = getWidth() / cols;
             int cellH = (int)dp(52);
-            int row = Math.max(0, (int)(ty / cellH));
+            int row = Math.max(0, (int)((ty - dp(STRIP + 3)) / cellH));
             int col = Math.max(0, Math.min(cols - 1, (int)(tx / cellW)));
             int idx = row * cols + col;
             if (idx < em.length) ime.type(em[idx]);
@@ -693,7 +694,7 @@ class KeyboardView extends View {
             b.vy += (-b.y * 500 - b.vy * 26) * dt;
             b.y += b.vy * dt;
         }
-        b.rot *= .85f;
+        b.rot = b.drag ? b.rot : (float)Math.sin(SystemClock.uptimeMillis()/650f + b.f*8f)*1.8f;
         float cx = Math.max(w / 2 + dp(6), Math.min(getWidth() - w / 2 - dp(6), b.f * getWidth()));
         float cy = dp(24) + b.y, s = appear * (b.drag ? 1.08f : 1);
         b.r.set(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
