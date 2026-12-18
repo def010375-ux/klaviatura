@@ -45,7 +45,8 @@ class KeyboardView extends View {
     private long easterStart;
     private boolean easterEgg;
     private float appear, spaceX;
-    private long frame, lastShift, collapseStart;\n    private boolean collapsePending, collapseRequested;
+    private long frame, lastShift, collapseStart;
+    private boolean collapsePending, collapseRequested;
 
     KeyboardView(KeyboardService ime) {
         super(ime);
@@ -66,7 +67,10 @@ class KeyboardView extends View {
         vib = sp.getBoolean("vib", true);
         snd = sp.getBoolean("snd", false);
         nums = sp.getBoolean("nums", false);
-        collapsePending = false;\n        collapseRequested = false;\n        setAlpha(1f); setScaleX(1f); setScaleY(1f);\n        clock.f = sp.getFloat("cf", .12f);
+        collapsePending = false;
+        collapseRequested = false;
+        setAlpha(1f); setScaleX(1f); setScaleY(1f);
+        clock.f = sp.getFloat("cf", .12f);
         music.f = sp.getFloat("mf", .66f);
         sym = false;
         shift = 0;
@@ -124,8 +128,8 @@ class KeyboardView extends View {
             }
             y += pitch;
         }
-        String[] bottom = {"sym", "lang", "emoji", " ", ".", "enter"};
-        float[] widths = {.13f, .11f, .12f, .39f, .10f, .15f};
+        String[] bottom = {"collapse", "sym", "lang", "emoji", " ", ".", "enter"};
+        float[] widths = {.09f, .11f, .10f, .10f, .35f, .10f, .15f};
         float x = side;
         for (int i = 0; i < bottom.length; i++) {
             add(bottom[i], x, y, full * widths[i]);
@@ -153,6 +157,17 @@ class KeyboardView extends View {
         float dt = Math.min(.032f, (now - frame) / 1000f);
         frame = now;
         boolean busy = false;
+        if (collapsePending) {
+            float t = Math.min(1f, (now - collapseStart) / 360f);
+            setAlpha(1f - t);
+            setScaleX(1f - .04f * t);
+            setScaleY(1f - .28f * t);
+            busy = true;
+            if (t >= 1f && !collapseRequested) {
+                collapseRequested = true;
+                ime.requestHideSelf(0);
+            }
+        }
         int[] col = COLORS[theme];
         c.save();
         Path rounded = new Path();
@@ -292,6 +307,10 @@ class KeyboardView extends View {
         p.setStrokeJoin(Paint.Join.ROUND);
         path.reset();
         switch (code) {
+            case "collapse":
+                path.moveTo(0, -8); path.lineTo(0, 7);
+                path.moveTo(-6, 1); path.lineTo(0, 7); path.lineTo(6, 1);
+                break;
             case "shift":
                 if (shift > 0) p.setStyle(Paint.Style.FILL_AND_STROKE);
                 path.moveTo(0, -8); path.lineTo(8, 0); path.lineTo(4, 0); path.lineTo(4, 6);
@@ -544,6 +563,13 @@ class KeyboardView extends View {
                 break;
             case "emoji":
                 emojiPanel = !emojiPanel;
+                break;
+            case "collapse":
+                if (!collapsePending) {
+                    collapsePending = true;
+                    collapseStart = SystemClock.uptimeMillis();
+                    collapseRequested = false;
+                }
                 break;
             case ".":
                 ime.type(".");
