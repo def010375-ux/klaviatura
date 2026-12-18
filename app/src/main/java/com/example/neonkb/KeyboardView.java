@@ -41,7 +41,9 @@ class KeyboardView extends View {
     private final Map<String, Bitmap> dotCache = new HashMap<>();
     private Shader rim, light1, light2;
     private int theme, press, height, lang, shift;
-    private boolean sym, trans, sparks, vib, snd, nums;
+    private boolean sym, trans, sparks, vib, snd, nums, emojiPanel;
+    private long easterStart;
+    private boolean easterEgg;
     private float appear, spaceX;
     private long frame, lastShift;
 
@@ -122,10 +124,10 @@ class KeyboardView extends View {
             }
             y += pitch;
         }
-        String[] bottom = {"sym", "lang", " ", "enter"};
-        float[] widths = {.17f, .13f, .53f, .17f};
+        String[] bottom = {"sym", "lang", "emoji", " ", ".", "enter"};
+        float[] widths = {.13f, .11f, .12f, .39f, .10f, .15f};
         float x = side;
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < bottom.length; i++) {
             add(bottom[i], x, y, full * widths[i]);
             x += full * widths[i];
         }
@@ -152,6 +154,10 @@ class KeyboardView extends View {
         frame = now;
         boolean busy = false;
         int[] col = COLORS[theme];
+        c.save();
+        Path rounded = new Path();
+        rounded.addRoundRect(new RectF(0, 0, getWidth(), getHeight() + dp(16)), new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0}, Path.Direction.CW);
+        c.clipPath(rounded);
         c.drawColor(col[0]);
         if (theme == 1) {
             p.setColor(Color.BLACK);
@@ -168,7 +174,9 @@ class KeyboardView extends View {
             c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * e));
             c.scale(.96f + .04f * e, .96f + .04f * e, getWidth() / 2f, getHeight() / 2f);
         } else c.save();
-        for (Key k : keys) {
+        if (emojiPanel) {
+            drawEmojiPanel(c, col);
+        } else for (Key k : keys) {
             float target = k.down ? 1 : 0;
             k.speed += ((target - k.v) * 600 - k.speed * 28) * dt;
             k.v += k.speed * dt;
@@ -204,6 +212,8 @@ class KeyboardView extends View {
                 if (k.text() && !k.code.equals(" ") && k != popKey) preview(c, k, col);
         busy |= drawPop(c, col, now);
         busy |= bubbles(c, dt, col);
+        if (easterEgg) { drawEasterEgg(c, now); busy = true; }
+        c.restore();
         if (busy) postInvalidateOnAnimation();
     }
 
@@ -254,8 +264,10 @@ class KeyboardView extends View {
             p.setAlpha(140);
             if (theme == 3) dots(c, lang == 0 ? "РУ" : "EN", x, y, dp(1.6f));
             else text(c, lang == 0 ? "Русский" : "English", x, y, 13);
+        } else if (k.code.equals("emoji")) {
+            text(c, "☺", x, y, 22);
         } else if (k.text()) {
-            text(c, cased(k.code), x, y, 22);
+            dots(c, cased(k.code), x, y, dp(2.0f));
             if (k.hint != null) {
                 p.setAlpha(110);
                 text(c, k.hint, r.right - dp(7), r.top + dp(9), 10);
@@ -303,6 +315,35 @@ class KeyboardView extends View {
         c.drawPath(path, p);
         p.setStyle(Paint.Style.FILL);
         c.restore();
+    }
+
+    private void drawEmojiPanel(Canvas c, int[] col) {
+        String[] em = {"😀","😂","🥹","😍","😎","😭","🤔","🔥","❤️","👍","✨","💀"};
+        float cw = getWidth() / 4f, ch = dp(52);
+        p.setColor(col[2]);
+        for (int i = 0; i < em.length; i++) {
+            int row = i / 4, column = i % 4;
+            RectF r = new RectF(column*cw+dp(3), dp(STRIP+3)+row*ch, (column+1)*cw-dp(3), dp(STRIP+3)+(row+1)*ch-dp(3));
+            c.drawRoundRect(r, dp(10), dp(10), p);
+            p.setColor(col[3]);
+            text(c, em[i], r.centerX(), r.centerY(), 25);
+            p.setColor(col[2]);
+        }
+    }
+
+    void triggerEasterEgg() { easterEgg = true; easterStart = SystemClock.uptimeMillis(); invalidate(); }
+
+    private void drawEasterEgg(Canvas c, long now) {
+        float t = Math.min(1f, (now-easterStart)/2200f);
+        float cx = getWidth()/2f, cy = getHeight()*.48f;
+        float radius = dp(8) + dp(100)*t;
+        p.setColor(0xFF000000); c.drawCircle(cx, cy, radius, p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2)); p.setColor(0xFF8A5CFF);
+        c.drawCircle(cx, cy, radius+dp(7)*(float)Math.sin(t*18), p);
+        p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE);
+        p.setTextSize(dp(14)); p.setTextAlign(Paint.Align.CENTER);
+        c.drawText("darknes tor 2025-2026 rip", cx, cy+radius+dp(28), p);
+        if (t >= 1) easterEgg = false;
     }
 
     private void preview(Canvas c, Key k, int[] col) {
@@ -391,6 +432,19 @@ class KeyboardView extends View {
                 invalidate();
                 return true;
             }
+        }
+        if ((a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) && emojiPanel) {
+            String[] em = {"😀","😂","🥹","😍","😎","😭","🤔","🔥","❤️","👍","✨","💀"};
+            int cols = 4;
+            int cellW = getWidth() / cols;
+            int cellH = (int)dp(52);
+            int row = Math.max(0, (int)(ty / cellH));
+            int col = Math.max(0, Math.min(cols - 1, (int)(tx / cellW)));
+            int idx = row * cols + col;
+            if (idx < em.length) ime.type(em[idx]);
+            emojiPanel = false;
+            invalidate();
+            return true;
         }
         if (a == MotionEvent.ACTION_DOWN || a == MotionEvent.ACTION_POINTER_DOWN) {
             // быстрый набор: прошлая буква печатается сразу
@@ -486,6 +540,12 @@ class KeyboardView extends View {
                 sym = false;
                 sp.edit().putInt("lang", lang).apply();
                 build(true);
+                break;
+            case "emoji":
+                emojiPanel = !emojiPanel;
+                break;
+            case ".":
+                ime.type(".");
                 break;
             case "enter":
                 ime.enter();
