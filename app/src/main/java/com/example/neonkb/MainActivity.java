@@ -24,6 +24,13 @@ public class MainActivity extends Activity {
             startActivity(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
         button("2. Выбрать Neon Keyboard").setOnClickListener(v ->
             ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+        button("Разрешить плавающие пузырьки поверх приложений").setOnClickListener(v -> {
+            if (android.os.Build.VERSION.SDK_INT >= 23 && !Settings.canDrawOverlays(this)) {
+                Intent overlay = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    android.net.Uri.parse("package:" + getPackageName()));
+                startActivity(overlay);
+            } else Toast.makeText(this, "Разрешение уже включено. Открой клавиатуру, чтобы увидеть пузырьки.", Toast.LENGTH_LONG).show();
+        });
         button("Доступ к музыке (для пузыря с песней)").setOnClickListener(v ->
             startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
         EditText test = new EditText(this);
