@@ -22,6 +22,7 @@ public class KeyboardService extends InputMethodService {
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        activeIme = this;
         view.load();
         try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.SHOW)); } catch (RuntimeException ignored) {}
         autoCaps();
@@ -29,9 +30,13 @@ public class KeyboardService extends InputMethodService {
 
     @Override public void onFinishInputView(boolean finishing) {
         if (view != null) view.release();
-        if (activeIme == this) activeIme = null;
         try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.HIDE)); } catch (RuntimeException ignored) {}
         super.onFinishInputView(finishing);
+    }
+
+    @Override public void onDestroy() {
+        if (activeIme == this) activeIme = null;
+        super.onDestroy();
     }
 
     @Override public void onUpdateSelection(int os, int oe, int ns, int ne, int cs, int ce) {
