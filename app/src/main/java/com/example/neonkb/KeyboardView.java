@@ -45,7 +45,7 @@ class KeyboardView extends View {
     private long easterStart;
     private boolean easterEgg;
     private float appear, spaceX;
-    private long frame, lastShift;
+    private long frame, lastShift, collapseStart;\n    private boolean collapsePending, collapseRequested;
 
     KeyboardView(KeyboardService ime) {
         super(ime);
@@ -676,6 +676,25 @@ class KeyboardView extends View {
             text(c, cased(popAlts.substring(i, i + 1)), x, y, 20);
         }
         return busy;
+    }
+
+    private void drawBubbleBurst(Canvas c, RectF r, float t, int color) {
+        if (t <= 0f || r.isEmpty()) return;
+        float cx = r.centerX(), cy = r.centerY();
+        float radius = dp(8) + dp(34) * t;
+        p.setColor(color);
+        p.setAlpha((int)(210 * (1f - t)));
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(2));
+        c.drawCircle(cx, cy, radius, p);
+        p.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < 8; i++) {
+            double a = Math.PI * 2 * i / 8.0;
+            float d = dp(10) + dp(28) * t;
+            float x = cx + (float)Math.cos(a) * d;
+            float y = cy + (float)Math.sin(a) * d;
+            c.drawCircle(x, y, dp(2.2f) * (1f - t), p);
+        }
     }
 
     private boolean bubbles(Canvas c, float dt, int[] col) {
