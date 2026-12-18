@@ -441,7 +441,7 @@ class KeyboardView extends View {
     }
 
     private void drawQuickMenu(Canvas c) {
-        float cx=getWidth()/2f, top=dp(34), w=dp(150), h=dp(38);
+        float cx=getWidth()/2f, top=dp(STRIP+2), w=dp(150), h=dp(38);
         RectF panel=new RectF(cx-w/2,top,cx+w/2,top+h);
         p.setColor(0xF0222228); c.drawRoundRect(panel,dp(13),dp(13),p);
         p.setColor(Color.WHITE); text(c,"🎙 Голос",cx-dp(38),panel.centerY(),12);
@@ -614,7 +614,7 @@ class KeyboardView extends View {
                 return true;
             }
         }
-        if(menuPopup && a==MotionEvent.ACTION_DOWN && ty>=dp(32) && ty<=dp(76)){
+        if(menuPopup && a==MotionEvent.ACTION_DOWN && ty>=dp(STRIP+2) && ty<=dp(STRIP+42)){
             if(tx<getWidth()/2f) ime.startVoiceInput();
             else {captureClipboard();clipPanel=true;}
             menuPopup=false;invalidate();return true;
