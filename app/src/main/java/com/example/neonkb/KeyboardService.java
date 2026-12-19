@@ -1,48 +1,69 @@
 package com.example.neonkb;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.inputmethodservice.InputMethodService;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
-import android.content.Intent;
 
 public class KeyboardService extends InputMethodService {
-    static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing"};
+    static final String[] THEMES = {"Как на фото", "Стекло", "Котики", "Nothing", "Закат", "Матрица", "Океан", "Сакура"};
     static final String[] PRESS = {"Пружина", "Пузырь", "Выкл"};
     private KeyboardView view;
-    private String typedTrail = "";
-    private InputConnection voiceConnection;
-    static KeyboardService activeIme;
+
+    @Override public void onCreate() {
+        super.onCreate();
+        // прозрачное окно: сверху клавиатуры плавают пузыри поверх приложения
+        getWindow().getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).addPrimaryClipChangedListener(this::readClip);
+    }
 
     @Override public View onCreateInputView() {
-        activeIme = this;
         view = new KeyboardView(this);
         return view;
     }
 
     @Override public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
-        activeIme = this;
         view.load();
-        try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.SHOW)); } catch (RuntimeException ignored) {}
+        readClip();
         autoCaps();
     }
 
     @Override public void onFinishInputView(boolean finishing) {
         if (view != null) view.release();
-        try { startService(new Intent(this, OverlayService.class).setAction(OverlayService.HIDE)); } catch (RuntimeException ignored) {}
         super.onFinishInputView(finishing);
     }
 
-    @Override public void onDestroy() {
-        if (activeIme == this) activeIme = null;
-        super.onDestroy();
+    @Override public void onComputeInsets(Insets outInsets) {
+        super.onComputeInsets(outInsets);
+        if (view == null) return;
+        // приложение подстраивается только под саму клавиатуру, а нажатия вне пузырей проходят сквозь
+        outInsets.contentTopInsets = view.bodyTop();
+        outInsets.visibleTopInsets = view.bodyTop();
+        outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_REGION;
+        view.touchRegion(outInsets.touchableRegion);
     }
+
+    @Override public boolean onEvaluateFullscreenMode() { return false; }
 
     @Override public void onUpdateSelection(int os, int oe, int ns, int ne, int cs, int ce) {
         super.onUpdateSelection(os, oe, ns, ne, cs, ce);
         autoCaps();
+    }
+
+    private void readClip() {
+        try {
+            ClipData d = ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).getPrimaryClip();
+            if (view == null || d == null || d.getItemCount() == 0) return;
+            CharSequence t = d.getItemAt(0).coerceToText(this);
+            if (t != null) view.onClip(t.toString());
+        } catch (RuntimeException ignored) {
+        }
     }
 
     void type(String s) {
@@ -57,37 +78,7 @@ public class KeyboardService extends InputMethodService {
             }
         }
         ic.commitText(s, 1);
-        if (s.length() == 1) {
-            typedTrail = (typedTrail + s).toLowerCase();
-            if (typedTrail.length() > 16) typedTrail = typedTrail.substring(typedTrail.length() - 16);
-            if (typedTrail.endsWith("darknes1") && view != null) {
-                view.triggerEasterEgg();
-                typedTrail = "";
-            }
-        } else if (s.contains(" ")) typedTrail = "";
         autoCaps();
-    }
-
-    void startVoiceInput() {
-        voiceConnection = getCurrentInputConnection();
-        if (voiceConnection == null) return;
-        try {
-            Intent intent = new Intent(this, VoiceInputActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            startActivity(intent);
-        } catch (RuntimeException error) {
-            voiceConnection = null;
-            android.widget.Toast.makeText(this, "Не удалось открыть голосовой ввод", android.widget.Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    static void deliverVoiceText(String text) {
-        if (activeIme == null || text == null || text.trim().isEmpty()) return;
-        String value=text.trim();
-        InputConnection target=activeIme.voiceConnection;
-        activeIme.voiceConnection=null;
-        if(target!=null) target.commitText(value,1);
-        else activeIme.type(value);
     }
 
     void delete() { sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL); }
